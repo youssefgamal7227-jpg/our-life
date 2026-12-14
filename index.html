@@ -131,7 +131,7 @@ const un=evs().filter(e=>e.ms>seen()).length,b=$("#bell");b.replaceChildren(ico(
 const tabs=[["today","اليَوْم"],["week","الأُسْبُوع"],["quran","القِرَاءَة"],["sad","الصَّدَقَة"]];if(isOwner)tabs.push(["set","الإِعْدَادَات"]);
 $("#tabs").replaceChildren(...tabs.map(([i,n])=>h("button",{"aria-pressed":tab===i,onclick:()=>{tab=i;view();scrollTo(0,0)}},ico(IC[i==="sad"?"sad":i==="set"?"set":i==="quran"?"week":i]),n)));
 $("#top").replaceChildren(...(tab==="today"?vTop(k):[]));
-$("#main").replaceChildren(...(tab==="today"?vToday(k,wk):tab==="week"?vWeek(k,wk):tab==="sad"?vSad():tab==="quran"?vQuran():vSet()));if(ready)checkMiss(k)}
+try{$("#main").replaceChildren(...(tab==="today"?vToday(k,wk):tab==="week"?vWeek(k,wk):tab==="sad"?vSad():tab==="quran"?vQuran():vSet()));}catch(e){toast("خطأ في الصفحة: "+e.message)};if(ready)checkMiss(k)}
 function vTop(k){const now=Date.now(),t=pt(k),its=cfg.items.filter(i=>sched(i,k)),dn=its.filter(i=>isDone(i,k,me)).length,p=its.length?dn/its.length:0;
 const lst=["fajr","dhuhr","asr","maghrib","isha"],nx=lst.find(x=>t[x]>now),nt=nx?t[nx]:pt(addDays(k,1)).fajr,mn=Math.max(0,Math.round((nt-now)/6e4)),hh=Math.floor(mn/60),mm=mn%60;
 const ps=partners().map(u=>label(u)+": "+N(its.filter(i=>isDone(i,k,u)).length)+" مِنْ "+N(its.length));
@@ -180,6 +180,38 @@ function usePardon(k,u){
   ticks[u][k].p=ticks[u][k].p||{};ticks[u][k].p["*"]=1;
   db.doc("ticks/"+u+"/days/"+k).set({p:{"*":1}},{merge:true}).then(()=>toast("اتشالت غرامات اليوم",true)).catch(()=>toast("ماقدرتش أشيل الغرامات، حاول تاني"));
   view()}
+const QNAMES=["الفاتحة", "البقرة", "آل عمران", "النساء", "المائدة", "الأنعام", "الأعراف", "الأنفال", "التوبة", "يونس", "هود", "يوسف", "الرعد", "إبراهيم", "الحجر", "النحل", "الإسراء", "الكهف", "مريم", "طه", "الأنبياء", "الحج", "المؤمنون", "النور", "الفرقان", "الشعراء", "النمل", "القصص", "العنكبوت", "الروم", "لقمان", "السجدة", "الأحزاب", "سبأ", "فاطر", "يس", "الصافات", "ص", "الزمر", "غافر", "فصلت", "الشورى", "الزخرف", "الدخان", "الجاثية", "الأحقاف", "محمد", "الفتح", "الحجرات", "ق", "الذاريات", "الطور", "النجم", "القمر", "الرحمن", "الواقعة", "الحديد", "المجادلة", "الحشر", "الممتحنة", "الصف", "الجمعة", "المنافقون", "التغابن", "الطلاق", "التحريم", "الملك", "القلم", "الحاقة", "المعارج", "نوح", "الجن", "المزمل", "المدثر", "القيامة", "الإنسان", "المرسلات", "النبأ", "النازعات", "عبس", "التكوير", "الانفطار", "المطففين", "الانشقاق", "البروج", "الطارق", "الأعلى", "الغاشية", "الفجر", "البلد", "الشمس", "الليل", "الضحى", "الشرح", "التين", "العلق", "القدر", "البينة", "الزلزلة", "العاديات", "القارعة", "التكاثر", "العصر", "الهمزة", "الفيل", "قريش", "الماعون", "الكوثر", "الكافرون", "النصر", "المسد", "الإخلاص", "الفلق", "الناس"];
+const QSURAH=[7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6];
+let readPos={};
+function saveRead(){
+  if(!db||!me){toast("افْتَحِ الصَّفْحَةَ مِنَ الرَّابِطِ وَأَنْتَ مُسَجِّلُ الدُّخُول");return}
+  db.doc("reading/"+me).set(readPos[me]||{},{merge:true}).then(()=>toast("تَمَّ حِفْظُ الوِقْفَة",true)).catch(()=>toast("لَمْ تُحْفَظِ الوِقْفَة، حَاوِلْ ثَانِيَةً"));view()}
+function setRead(key,val){readPos[me]=readPos[me]||{};readPos[me][key]=val;saveRead()}
+function qPos(p){const s=p.s||0,a=p.a||0;return QSURAH.slice(0,s).reduce((x,y)=>x+y,0)+a}
+function qPct(p){return N(Math.round(qPos(p)/6236*1000)/10)+"٪"}
+function readCard(title,key,kind,who){
+  const p=(readPos[who]||{})[key];
+  const info=!p?"لَسَّه مَا حَدَّدْتِش":kind==="q"?QNAMES[p.s||0]+" — آيَة "+N(p.a||1)+" — "+qPct(p):kind==="min"?"الدَّقِيقَة "+N(p):"صَفْحَة "+N(p)+" مِنْ 604";
+  const card=h("div",{class:"card"},h("div",{class:"row"},title+(who===me?"":" — "+label(who))),h("div",{class:"note"},info));
+  if(who!==me)return card;
+  if(kind==="q"){
+    const cs=p?p.s||0:0;
+    const ai=h("input",{type:"number",min:"1",max:String(QSURAH[cs]),value:String(p?p.a||1:1),style:"width:110px;font-size:18px;padding:6px"});
+    const si=h("select",{onchange:e=>{ai.max=String(QSURAH[+e.target.value]);ai.value="1"}},QNAMES.map((n,i)=>h("option",{value:i,selected:i===cs},N(i+1)+". "+n)));
+    card.append(si,h("div",{style:"margin-top:8px"},h("label",null,"رَقْمُ الآيَة "),ai),
+      h("button",{class:"btn",style:"margin-top:8px",onclick:()=>setRead(key,{s:+si.value,a:Math.max(1,Math.min(QSURAH[+si.value],+ai.value||1))})},"حِفْظُ"));
+  }else{
+    const max=kind==="page"?604:9999;
+    const ni=h("input",{type:"number",min:"1",max:String(max),value:String(p||1),style:"width:110px;font-size:18px;padding:6px"});
+    card.append(h("div",{style:"margin-top:8px"},h("label",null,kind==="min"?"الدَّقِيقَة ":"رَقْمُ الصَّفْحَة "),ni),
+      h("button",{class:"btn",style:"margin-top:8px",onclick:()=>setRead(key,Math.max(1,Math.min(max,+ni.value||1)))},"حِفْظُ"));
+  }
+  return card;
+}
+function vQuran(){
+  const mine=[readCard("القِيَام","qiyam","q",me),readCard("الوِرْد","wird","q",me),readCard("السِّيرَة","sira","min",me),readCard("الكِتَاب","book","page",me)];
+  const theirs=partners().flatMap(u=>[readCard("القِيَام","qiyam","q",u),readCard("الوِرْد","wird","q",u),readCard("السِّيرَة","sira","min",u),readCard("الكِتَاب","book","page",u)]);
+  return [...mine,...theirs]}
 function pardonCard(){
   const ws=wkStart(today()),now=Date.now(),opts=[];
   const ids=Object.keys(members);if(me&&!ids.includes(me))ids.push(me);
@@ -340,7 +372,7 @@ const OPEN={wake:["prev","isha"],qiyam:["prev","isha"],fajr:["fajr"],am:["fajr"]
 function openOf(it,k){const o=OPEN[it.id];if(!o||it.ty==="wk")return 0;return o[0]==="prev"?pt(addDays(k,-1))[o[1]]:pt(k)[o[0]]}
 function gate(it,k){if(!ready){toast("لَحْظَة، جَارٍ تَحْمِيلُ تَقَدُّمِك");return false}const op=openOf(it,k);if(op&&Date.now()<op){toast("لَسَّه مَيْعَادُ «"+it.n+"» مَاجَاشِ، هَيِتْفَتَحُ السَّاعَة "+new Date(op).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}));return false}if(it.ty!=="wk"&&Date.now()>dlOf(it,k)){toast("فَاتَ مَوْعِدُ «"+it.n+"»، وَأُغْلِقَ التَّعْلِيمُ عَلَيْه");return false}return true}
 function checkMiss(k){const now=Date.now();for(const it of cfg.items){if(!sched(it,k)||!(it.s&&it.s.on))continue;const g=(it.g||it.id)+k;if(noted[g])continue;if(stat(it,k,me,now)==="miss"){noted[g]=1;if(primed)toast("فَاتَ مَوْعِدُ «"+it.n+"»، وَنَزَلَتْ صَدَقَةٌ "+N(it.s.a)+" جُنَيْه")}}primed=true}
-function save(k){touched[k]=1;clearTimeout(pend[k]);pend[k]=setTimeout(async()=>{const d=day(me,k);try{await db.doc("ticks/"+me+"/days/"+k).set({t:d.t||{},c:d.c||{},p:d.p||{}})}catch(e){toast("لَمْ يُحْفَظِ التَّعْلِيم، حَاوِلْ ثَانِيَةً")}delete pend[k]},500)}
+function save(k){touched[k]=1;clearTimeout(pend[k]);pend[k]=setTimeout(async()=>{const d=day(me,k);try{await db.doc("ticks/"+me+"/days/"+k).set({t:d.t||{},c:d.c||{},p:d.p||{},f:d.f||{}})}catch(e){toast("لَمْ يُحْفَظِ التَّعْلِيم، حَاوِلْ ثَانِيَةً")}delete pend[k]},500)}
 function after(it,k,was){const now=isDone(it,k,me);if(now&&!was){try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}
 const both=partners().length&&partners().every(u=>isDone(it,k,u));toast(both?"مَا شَاءَ اللَّه، أَنْجَزْتُمَا «"+it.n+"» مَعًا":"مَا شَاءَ اللَّه، تَمَّ إِنْجَازُ: "+it.n,true)}}
 function toggle(it,k){if(!db||!me){toast("افْتَحِ الصَّفْحَةَ مِنَ الرَّابِطِ وَأَنْتَ مُسَجِّلُ الدُّخُول");return}
@@ -349,7 +381,7 @@ function bump(it,k,n){if(!db||!me){toast("افْتَحِ الصَّفْحَةَ 
 const was=isDone(it,k,me);ticks[me]=ticks[me]||{};const d=ticks[me][k]=ticks[me][k]||{t:{},c:{}};if(!gate(it,k))return;d.t=d.t||{};d.c=d.c||{};const c=Math.max(0,(d.c[it.id]||0)+n);d.c[it.id]=c;
 if(it.ty==="cnt"){if(c>=(+it.tg||1)){if(!d.t[it.id])d.t[it.id]=Date.now()}else delete d.t[it.id]}save(k);after(it,k,was);view()}
 function sub(u){if(subs[u]||!db)return;let first=true;subs[u]=db.collection("ticks/"+u+"/days").onSnapshot(s=>{ticks[u]=ticks[u]||{};
-s.docChanges().forEach(c=>{const k=c.doc.id,d=c.doc.data()||{},old=(ticks[u][k]||{}).t||{};if(u===me&&(pend[k]||touched[k]))return;ticks[u][k]={t:d.t||{},c:d.c||{},p:d.p||{}};
+s.docChanges().forEach(c=>{const k=c.doc.id,d=c.doc.data()||{},old=(ticks[u][k]||{}).t||{};if(u===me&&(pend[k]||touched[k]))return;ticks[u][k]={t:d.t||{},c:d.c||{},p:d.p||{},f:d.f||{}};
 if(!first&&u!==me)for(const i in d.t||{})if(!old[i]){const it=cfg.items.find(z=>z.id===i);toast(label(u)+": ✓ "+(it?it.n:"بَنْد"))}});first=false;if(u===me&&!s.metadata.fromCache)ready=true;view()},()=>{})}
 firebase.initializeApp(FB_CONFIG);
 const fbAuth=firebase.auth();
