@@ -111,17 +111,17 @@ const base=l.b==="nfajr"?pt(addDays(k,1)).fajr:pt(k)[l.b];return base+(+l.o||0)*
 const sched=(it,k)=>it.ty!=="wk"&&it.d.includes(dow(k))&&(!it.dt||it.dt===k);
 const day=(u,k)=>(ticks[u]&&ticks[u][k])||{},mark=(u,k,id)=>(day(u,k).t||{})[id],cnt=(u,k,id)=>(day(u,k).c||{})[id]||0;
 function wkSum(u,id,ws){let s=0;for(let i=0;i<7;i++)s+=cnt(u,addDays(ws,i),id);return s}
-function stat(it,k,u,now){const t=mark(u,k,it.id),dl=dlOf(it,k);return t?(t<=dl?"ok":"late"):(now>dl?"miss":"open")}
+function stat(it,k,u,now){if(((day(u,k).f)||{})[it.id])return "ok";const t=mark(u,k,it.id),dl=dlOf(it,k);return t?(t<=dl?"ok":"late"):(now>dl?"miss":"open")}
 function dues(){const now=Date.now(),t=today(),out={},ids=Object.keys(members);if(me&&!ids.includes(me))ids.push(me);
 for(const u of ids){const o={total:0,days:[]};for(let k=START;k<=t;k=addDays(k,1)){const gs={};
 for(const it of cfg.items)if(sched(it,k))(gs[it.g||it.id]=gs[it.g||it.id]||[]).push(it);
-let dd=0;for(const g in gs){const s=gs[g].find(i=>i.s&&i.s.on);if(s&&!((day(u,k).p||{})[g])&&gs[g].some(i=>{const z=stat(i,k,u,now);return z==="late"||z==="miss"}))dd+=+s.s.a||0}
+let dd=0;for(const g in gs){const s=gs[g].find(i=>i.s&&i.s.on);if(s&&!pard(u,k,g)&&gs[g].some(i=>{const z=stat(i,k,u,now);return z==="late"||z==="miss"}))dd+=+s.s.a||0}
 if(dd){o.total+=dd;o.days.push([k,dd])}
 if(dow(k)===dow(addDays(START,6))){const ws=addDays(k,-6);for(const it of cfg.items)if(it.ty==="wk"&&it.s&&it.s.on&&ws>=START&&wkSum(u,it.id,ws)<(+it.tg||1)){o.total+=+it.s.a||0;o.days.push([k,+it.s.a||0])}}}
 out[u]=o}return out}
 const label=u=>u===me?"أَنَا":(names[u]||"شَرِيكِي"),partners=()=>Object.keys(members).filter(u=>u!==me);
 function toast(t,w){const e=h("div",{class:"toast"+(w?" win":""),role:"status"},t);document.body.append(e);setTimeout(()=>e.remove(),3800)}
-function isDone(it,k,u){return it.ty==="wk"?wkSum(u,it.id,wkStart(k))>=(+it.tg||1):!!mark(u,k,it.id)}
+function isDone(it,k,u){if(((day(u,k).f)||{})[it.id])return true;return it.ty==="wk"?wkSum(u,it.id,wkStart(k))>=(+it.tg||1):!!mark(u,k,it.id)}
 function ring(p){const r=36,c=2*Math.PI*r,s=h("span");s.innerHTML='<svg width="86" height="86" viewBox="0 0 86 86"><circle cx="43" cy="43" r="36" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="8"/><circle cx="43" cy="43" r="36" fill="none" stroke="#d9a869" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+(c*(1-p)).toFixed(1)+'" transform="rotate(-90 43 43)"/></svg>';return s.firstChild}
 function evs(){const o=[];for(const u of partners())for(const k in ticks[u]||{}){const t=day(u,k).t||{};for(const id in t)o.push({u,k,id,ms:t[id]})}return o.sort((a,b)=>b.ms-a.ms).slice(0,25)}
 const seen=()=>{try{return+localStorage.getItem("seen")||0}catch(_){return 0}};
@@ -144,7 +144,7 @@ const ps=partners();const pm=(ps.length?ps:[null]).map(u=>{const d=u?isDone(it,k
 const cs=(it.c||[]).filter(z=>+z.w===wkIdx(k)+1||+z.w===0);
 const body=h("div",{class:"bd"},h("h3",null,it.n,tag),h("small",null,"قَبْلَ "+tm(dlOf(it,k))+(mt?" — أُنْجِزَ "+tm(mt):"")+(sl?" — "+sl:"")));
 if(it.ty==="cnt"){body.append(h("div",{class:"bar"},h("i",{style:"width:"+Math.min(100,c/tg*100)+"%"})),h("small",null,N(c)+" مِنْ "+N(tg)+ps.map(u=>"، "+label(u)+": "+N(cnt(u,k,it.id))).join("")),
-h("div",{class:"cb",style:"justify-content:center;align-items:center;gap:16px"},h("button",{class:"btn",style:"width:120px;height:120px;border-radius:50%;font-size:36px;font-weight:700;padding:0",disabled:now>dlOf(it,k),onclick:()=>bump(it,k,1)},N(c)),h("button",{class:"btn g s",disabled:now>dlOf(it,k),onclick:()=>bump(it,k,-1)},"−١")))}
+h("div",{class:"cb",style:"justify-content:center"},h("div",{style:"position:relative;width:100px;height:100px;margin:auto"},[...Array(33)].map((_,j)=>{const f=c>0&&c%33===0?33:c%33,ang=j/33*2*Math.PI-Math.PI/2;return h("span",{style:"position:absolute;width:12px;height:12px;border-radius:50%;background:"+(j<f?"var(--gold)":"var(--line)")+";left:"+(50+44*Math.cos(ang)-6)+"px;top:"+(50+44*Math.sin(ang)-6)+"px"})}),h("button",{class:"btn",style:"position:absolute;inset:16px;border-radius:50%;font-size:30px;font-weight:700;padding:0",disabled:now>dlOf(it,k),onclick:()=>bump(it,k,1)},N(c)))))}
 if(cs.length)body.append(h("div",{class:"ct"},cs.map(z=>h("div",null,z.t||"",z.u&&/^https:\/\//.test(z.u)?[" ",h("a",{href:z.u,target:"_blank",rel:"noopener"},"فَتْحُ الرَابِط")]:null))));
 const mine=h("button",{class:"ck "+(me_?(s==="late"?"late":"ok"):s==="miss"?"miss":""),"aria-label":"تَعْلِيمُ "+it.n,"aria-pressed":me_,disabled:now>dlOf(it,k)||it.ty==="cnt",onclick:()=>toggle(it,k)},me_?"✓":s==="miss"?"✕":"");
 return h("div",{class:"it"},h("div",{class:"mk"},mine,h("i",null,"أَنَا")),body,pm,it.cv?h("img",{class:"cv",alt:"غِلَافُ "+it.n,src:"/_blob/"+it.cv}):null)}
@@ -170,57 +170,45 @@ h("div",{class:"cb"},h("button",{class:"btn s",onclick:()=>bump(it,k,1)},"تَم
 it.cv?h("img",{class:"cv",alt:"غِلَافُ "+it.n,src:"/_blob/"+it.cv}):null)))}
 return out}
 function weekPardons(u,ws){let n=0;for(let i=0;i<7;i++){n+=Object.keys(day(u,addDays(ws,i)).p||{}).length}return n}
-function usePardon(k,g){
-  if(!db||!me){toast("افْتَحِ الصَّفْحَةَ مِنَ الرَّابِطِ وَأَنْتَ مُسَجِّلُ الدُّخُول");return}
-  if(weekPardons(me,wkStart(k))>=1){toast("الإِذْنُ اتَسْتَخْدَمَ هَذَا الأُسْبُوع");return}
-  ticks[me]=ticks[me]||{};const d=ticks[me][k]=ticks[me][k]||{t:{},c:{}};d.p=d.p||{};d.p[g]=1;save(k);view();toast("تَمَّ اسْتِخْدَامُ الإِذْن، وَاتْشَالَتِ الغَرَامَة",true)}
+const OWNER="youssefgamal7227@gmail.com";
+let myEmail="";
+function pard(u,k,g){const p=day(u,k).p||{};return !!(p["*"]||p[g])}
+function usePardon(k,u){
+  if(weekPardons(u,wkStart(k))>=1){toast("الإِذْنُ اتَسْتَخْدَمَ لِلشَّخْصِ ده هَذَا الأُسْبُوع");return}
+  ticks[u]=ticks[u]||{};
+  if(!ticks[u][k])ticks[u][k]={t:{},c:{}};
+  ticks[u][k].p=ticks[u][k].p||{};ticks[u][k].p["*"]=1;
+  db.doc("ticks/"+u+"/days/"+k).set({p:{"*":1}},{merge:true}).then(()=>toast("اتشالت غرامات اليوم",true)).catch(()=>toast("ماقدرتش أشيل الغرامات، حاول تاني"));
+  view()}
 function pardonCard(){
-  const ws=wkStart(today()),used=weekPardons(me,ws),now=Date.now(),opts=[];
-  for(let j=0;j<7;j++){const k=addDays(ws,j);if(k>today()||k<START)continue;
-    const gs={};for(const it of cfg.items)if(sched(it,k))(gs[it.g||it.id]=gs[it.g||it.id]||[]).push(it);
-    for(const g in gs){const s=gs[g].find(i=>i.s&&i.s.on);if(!s)continue;
-      if(!gs[g].some(i=>{const z=stat(i,k,me,now);return z==="late"||z==="miss"}))continue;
-      if((day(me,k).p||{})[g])continue;
-      opts.push([k,g,s.n]);}}
-  const title=h("div",{class:"row"},"الإِذْنُ الأُسْبُوعِيّ");
-  if(used>=1)return h("div",{class:"card"},title,h("div",{class:"note"},"اسْتَخْدَمْتَ الإِذْنَ هَذَا الأُسْبُوع"));
-  if(!opts.length)return h("div",{class:"card"},title,h("div",{class:"note"},"مَفِيشَ غَرَامَةٌ تِتْشَال هَذَا الأُسْبُوع"));
-  const sel=h("select",{id:"psel"},opts.map(([k,g,n],i)=>h("option",{value:i},dstr(k)+" — "+n)));
-  return h("div",{class:"card"},title,h("div",{class:"note"},"تَقْدِرُ تَشِيلَ غَرَامَةً وَاحِدَةً بِالأُسْبُوع"),sel,
-    h("button",{class:"btn",style:"margin-top:8px",onclick:()=>{const[k,g]=opts[+sel.value];usePardon(k,g)}},"اسْتِخْدَامُ الإِذْن"));
-}
-const QNAMES=["الفاتحة", "البقرة", "آل عمران", "النساء", "المائدة", "الأنعام", "الأعراف", "الأنفال", "التوبة", "يونس", "هود", "يوسف", "الرعد", "إبراهيم", "الحجر", "النحل", "الإسراء", "الكهف", "مريم", "طه", "الأنبياء", "الحج", "المؤمنون", "النور", "الفرقان", "الشعراء", "النمل", "القصص", "العنكبوت", "الروم", "لقمان", "السجدة", "الأحزاب", "سبأ", "فاطر", "يس", "الصافات", "ص", "الزمر", "غافر", "فصلت", "الشورى", "الزخرف", "الدخان", "الجاثية", "الأحقاف", "محمد", "الفتح", "الحجرات", "ق", "الذاريات", "الطور", "النجم", "القمر", "الرحمن", "الواقعة", "الحديد", "المجادلة", "الحشر", "الممتحنة", "الصف", "الجمعة", "المنافقون", "التغابن", "الطلاق", "التحريم", "الملك", "القلم", "الحاقة", "المعارج", "نوح", "الجن", "المزمل", "المدثر", "القيامة", "الإنسان", "المرسلات", "النبأ", "النازعات", "عبس", "التكوير", "الانفطار", "المطففين", "الانشقاق", "البروج", "الطارق", "الأعلى", "الغاشية", "الفجر", "البلد", "الشمس", "الليل", "الضحى", "الشرح", "التين", "العلق", "القدر", "البينة", "الزلزلة", "العاديات", "القارعة", "التكاثر", "العصر", "الهمزة", "الفيل", "قريش", "الماعون", "الكوثر", "الكافرون", "النصر", "المسد", "الإخلاص", "الفلق", "الناس"];
-const QSURAH=[7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6];
-let readPos={};
-function saveRead(){
-  if(!db||!me){toast("افْتَحِ الصَّفْحَةَ مِنَ الرَّابِطِ وَأَنْتَ مُسَجِّلُ الدُّخُول");return}
-  db.doc("reading/"+me).set(readPos[me]||{},{merge:true}).then(()=>toast("تَمَّ حِفْظُ الوِقْفَة",true)).catch(()=>toast("لَمْ تُحْفَظِ الوِقْفَة، حَاوِلْ ثَانِيَةً"));view()}
-function setRead(key,val){readPos[me]=readPos[me]||{};readPos[me][key]=val;saveRead()}
-function qPos(p){const s=p.s||0,a=p.a||0;return QSURAH.slice(0,s).reduce((x,y)=>x+y,0)+a}
-function qPct(p){return N(Math.round(qPos(p)/6236*1000)/10)+"٪"}
-function readCard(title,key,kind,who){
-  const p=(readPos[who]||{})[key];
-  const info=!p?"لَسَّه مَا حَدَّدْتِش":kind==="q"?QNAMES[p.s||0]+" — آيَة "+N(p.a||1)+" — "+qPct(p):kind==="min"?"الدَّقِيقَة "+N(p):"صَفْحَة "+N(p)+" مِنْ 604";
-  const card=h("div",{class:"card"},h("div",{class:"row"},title+(who===me?"":" — "+label(who))),h("div",{class:"note"},info));
-  if(who!==me)return card;
-  if(kind==="q"){
-    const cs=p?p.s||0:0;
-    const ai=h("input",{type:"number",min:"1",max:String(QSURAH[cs]),value:String(p?p.a||1:1),style:"width:110px;font-size:18px;padding:6px"});
-    const si=h("select",{onchange:e=>{ai.max=String(QSURAH[+e.target.value]);ai.value="1"}},QNAMES.map((n,i)=>h("option",{value:i,selected:i===cs},N(i+1)+". "+n)));
-    card.append(si,h("div",{style:"margin-top:8px"},h("label",null,"رَقْمُ الآيَة "),ai),
-      h("button",{class:"btn",style:"margin-top:8px",onclick:()=>setRead(key,{s:+si.value,a:Math.max(1,Math.min(QSURAH[+si.value],+ai.value||1))})},"حِفْظُ"));
-  }else{
-    const max=kind==="page"?604:9999;
-    const ni=h("input",{type:"number",min:"1",max:String(max),value:String(p||1),style:"width:110px;font-size:18px;padding:6px"});
-    card.append(h("div",{style:"margin-top:8px"},h("label",null,kind==="min"?"الدَّقِيقَة ":"رَقْمُ الصَّفْحَة "),ni),
-      h("button",{class:"btn",style:"margin-top:8px",onclick:()=>setRead(key,Math.max(1,Math.min(max,+ni.value||1)))},"حِفْظُ"));
+  const ws=wkStart(today()),now=Date.now(),opts=[];
+  const ids=Object.keys(members);if(me&&!ids.includes(me))ids.push(me);
+  for(const u of ids){
+    const used=weekPardons(u,ws)>=1;
+    for(let j=0;j<7;j++){const k=addDays(ws,j);if(k>today()||k<START)continue;
+      const gs={};for(const it of cfg.items)if(sched(it,k))(gs[it.g||it.id]=gs[it.g||it.id]||[]).push(it);
+      const why=[];
+      for(const g in gs){
+        if(!gs[g].some(i=>i.s&&i.s.on))continue;
+        const bad=gs[g].find(i=>{const z=stat(i,k,u,now);return z==="late"||z==="miss"});
+        if(!bad||pard(u,k,g))continue;
+        const st=stat(bad,k,u,now);
+        why.push(bad.n+" ("+(st==="late"?"اتعلّم بَعْدَ المِيعَاد":"فَاتَ السَّاعَة "+new Date(dlOf(bad,k)).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}))+")");
+      }
+      if(why.length&&!pard(u,k,"*"))opts.push({u,k,used,text:label(u)+" — "+dstr(k)+" — "+why.join("، ")});
+    }}
+  const card=h("div",{class:"card"},h("div",{class:"row"},"الإِذْنُ الأُسْبُوعِيّ"),
+    h("div",{class:"note"},"كُلّ شَخْصٍ لَهُ إِذْنٌ وَاحِدٌ بِالأُسْبُوع، وَبِيشِيلُ بِيهِ غَرَامَاتِ يَوْم كَامِل"));
+  if(!opts.length){card.append(h("div",{class:"note"},"مَفِيشَ غَرَامَاتٍ هَذَا الأُسْبُوع"));return card}
+  opts.forEach(o=>card.append(h("div",{class:"note"},o.text+(o.used?" — اِسْتُخْدِمَ الإِذْنُ":""))));
+  {
+    const cand=opts.filter(o=>!o.used&&o.u===me);
+    if(cand.length){
+      const sel=h("select",{id:"psel"},cand.map((o,i)=>h("option",{value:i},o.text)));
+      card.append(sel,h("button",{class:"btn",style:"margin-top:8px",onclick:()=>{const o=cand[+sel.value];usePardon(o.k,o.u)}},"شِيلِ غَرَامَاتِ اليَوْم"));
+    }else card.append(h("div",{class:"note"},"الإِذْنَات اتَسْتَخْدَمَت كُلّهَا هَذَا الأُسْبُوع"));
   }
-  return card;
-}
-function vQuran(){
-  const mine=[readCard("القِيَام","qiyam","q",me),readCard("الوِرْد","wird","q",me),readCard("السِّيرَة","sira","min",me),readCard("الكِتَاب","book","page",me)];
-  const theirs=partners().flatMap(u=>[readCard("القِيَام","qiyam","q",u),readCard("الوِرْد","wird","q",u),readCard("السِّيرَة","sira","min",u),readCard("الكِتَاب","book","page",u)]);
-  return [...mine,...theirs]}
+  return card}
 function repData(u,from,to,D){
   const by={};let sch=0,dn=0;
   for(let k=from;k<=to;k=addDays(k,1)){
@@ -265,9 +253,31 @@ function monthReport(prev){
   const from=f<START?START:f,to=e>today()?today():e;
   const title="تَقْرِيرُ شَهْر "+N(P(f)[1])+" / "+N(P(f)[0]);
   openReport(title,reportBody(from,to,title,dues()))}
+function forgiveCard(){
+  const ws=wkStart(today()),now=Date.now(),opts=[];
+  const ids=Object.keys(members);if(me&&!ids.includes(me))ids.push(me);
+  for(const u of ids)for(let j=0;j<7;j++){const k=addDays(ws,j);if(k>today()||k<START)continue;
+    for(const it of cfg.items){if(it.ty==="wk"||!sched(it,k))continue;
+      const g=it.g||it.id;
+      if(!cfg.items.some(x=>(x.g||x.id)===g&&x.s&&x.s.on))continue;
+      const st=stat(it,k,u,now);if(st!=="late"&&st!=="miss")continue;
+      opts.push({u,k,id:it.id,text:label(u)+" — "+it.n+" — "+dstr(k)});
+    }}
+  const card=h("div",{class:"card"},h("div",{class:"row"},"حَذْفُ غَرَامَةِ بَنْد"),
+    h("div",{class:"note"},"لَوِ البَنْد اتَعْمَل فِعْلاً بَسّ نُسِيَ يُعَلَّم، تَقْدِرُ تِحْذِفُ غَرَامَتُه"));
+  if(myEmail!==OWNER){card.append(h("div",{class:"note"},"الصَّلَاحِيَّة لِصَاحِبِ الحِسَاب بَسّ"));return card}
+  if(!opts.length){card.append(h("div",{class:"note"},"مَفِيشَ غَرَامَاتٍ عَلَى بُنُود هَذَا الأُسْبُوع"));return card}
+  const sel=h("select",{id:"fsel"},opts.map((o,i)=>h("option",{value:i},o.text)));
+  card.append(sel,h("button",{class:"btn",style:"margin-top:8px",onclick:()=>forgiveItem(opts[+sel.value])},"احْذِفِ الغَرَامَة"));
+  return card}
+function forgiveItem(o){
+  ticks[o.u]=ticks[o.u]||{};if(!ticks[o.u][o.k])ticks[o.u][o.k]={t:{},c:{}};
+  ticks[o.u][o.k].f=ticks[o.u][o.k].f||{};ticks[o.u][o.k].f[o.id]=1;
+  db.doc("ticks/"+o.u+"/days/"+o.k).set({f:{[o.id]:1}},{merge:true}).then(()=>toast("اتحذفت الغرامة",true)).catch(()=>toast("ماقدرتش أحذف الغرامة، حاول تاني"));
+  view()}
 function vSad(){const dd=dues(),ids=Object.keys(dd),all=ids.reduce((s,u)=>s+dd[u].total,0);
 const out=[h("div",{class:"card"},h("div",{class:"row"},"إِجْمَالِيُّ الصَّدَقَةِ مُنْذُ البِدَايَة"),h("div",{class:"big"},N(all)+" جُنَيْه"))];
-out.push(pardonCard());for(const u of ids)out.push(h("div",{class:"card"},h("div",{class:"row"},label(u)),h("div",{class:"big"},N(dd[u].total)+" جُنَيْه"),dd[u].days.slice(-8).reverse().map(([k,a])=>h("div",{class:"row"},dstr(k),N(a)+" جُنَيْه"))));
+out.push(pardonCard(),forgiveCard());for(const u of ids)out.push(h("div",{class:"card"},h("div",{class:"row"},label(u)),h("div",{class:"big"},N(dd[u].total)+" جُنَيْه"),dd[u].days.slice(-8).reverse().map(([k,a])=>h("div",{class:"row"},dstr(k),N(a)+" جُنَيْه"))));
 out.push(h("div",{class:"note"},"تُحْسَبُ الصَّدَقَةُ عِنْدَمَا يُعَلَّمُ البَنْدُ بَعْدَ مَوْعِدِهِ أَوْ يَفُوتُ دُونَ تَعْلِيم. وَالأَفْعَالُ الأُسْبُوعِيَّةُ تُحْسَبُ فِي نِهَايَةِ الأُسْبُوع."));return out}
 let expWeek=null;
 function exportWeek(i){
@@ -326,7 +336,7 @@ const its=cfg.items.some(i=>i.id===x.id)?cfg.items.map(i=>i.id===x.id?x:i):[...c
 h("button",{class:"btn g",onclick:()=>dlg.close()},"إِلْغَاء"),n?null:h("button",{class:"btn r",onclick:async()=>{if(await saveCfg(cfg.items.filter(i=>i.id!==x.id)))dlg.close()}},"حَذْف")));
 dlg.showModal()}
 async function saveCfg(items){if(!db){toast("غَيْرُ مُتَّصِل");return false}try{await db.doc("config/v2").set({j:JSON.stringify(items)});cfg.items=items;view();return true}catch(e){toast("لَمْ يُحْفَظِ التَّعْدِيل");return false}}
-const OPEN={wake:["prev","isha"],qiyam:["prev","isha"],fajr:["fajr"],am:["fajr"],dhuhr:["dhuhr"],duha:["sunrise"],asr:["asr"],pm:["asr"],maghrib:["maghrib"],isha:["isha"],sleep:["isha"],tasbih:["maghrib"],quran:["maghrib"]};
+const OPEN={wake:["prev","isha"],qiyam:["prev","isha"],fajr:["fajr"],am:["fajr"],dhuhr:["dhuhr"],duha:["sunrise"],asr:["asr"],pm:["asr"],maghrib:["maghrib"],isha:["isha"],sleep:["isha"]};
 function openOf(it,k){const o=OPEN[it.id];if(!o||it.ty==="wk")return 0;return o[0]==="prev"?pt(addDays(k,-1))[o[1]]:pt(k)[o[0]]}
 function gate(it,k){if(!ready){toast("لَحْظَة، جَارٍ تَحْمِيلُ تَقَدُّمِك");return false}const op=openOf(it,k);if(op&&Date.now()<op){toast("لَسَّه مَيْعَادُ «"+it.n+"» مَاجَاشِ، هَيِتْفَتَحُ السَّاعَة "+new Date(op).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}));return false}if(it.ty!=="wk"&&Date.now()>dlOf(it,k)){toast("فَاتَ مَوْعِدُ «"+it.n+"»، وَأُغْلِقَ التَّعْلِيمُ عَلَيْه");return false}return true}
 function checkMiss(k){const now=Date.now();for(const it of cfg.items){if(!sched(it,k)||!(it.s&&it.s.on))continue;const g=(it.g||it.id)+k;if(noted[g])continue;if(stat(it,k,me,now)==="miss"){noted[g]=1;if(primed)toast("فَاتَ مَوْعِدُ «"+it.n+"»، وَنَزَلَتْ صَدَقَةٌ "+N(it.s.a)+" جُنَيْه")}}primed=true}
@@ -355,7 +365,7 @@ function showLogin(){
   setInterval(()=>{if(me)view()},60000);
   fbAuth.onAuthStateChanged(u=>{
     if(!u){me=null;showLogin();return}
-    me=u.uid;
+    me=u.uid;myEmail=u.email||"";
     $("#top").replaceChildren();
     db.doc("members/"+me).set({t:Date.now(),name:u.displayName||u.email||"",email:u.email||""},{merge:true}).catch(()=>{});
     sub(me);
